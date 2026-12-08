@@ -1,244 +1,262 @@
-# 🤖 AIBot Discord — AI Discord Bot for Text and Image Generation  
-[![Typing SVG](https://readme-typing-svg.herokuapp.com?font=Fira+Code&pause=1000&color=2CF7EE&width=435&lines=AIBot+Discord)](https://git.io/typing-svg)
+# Discord AI Bot
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)  
-![Discord](https://img.shields.io/badge/Discord-Bot-7289DA.svg)  
-![HuggingFace](https://img.shields.io/badge/Hugging%20Face-API-yellow)
+A Discord bot that generates images and text through the Hugging Face Inference API. It provides slash commands, a credit system, per-user rate limiting, and a Docker-based deployment stack with PostgreSQL, Redis and optional monitoring.
 
-> A modern Discord bot powered by HuggingFace models for AI-generated images and text responses. Supports both slash commands and legacy prefix commands.
-
----
-
-## 📹 Video Demo
-
-Watch the bot in action:
-
-[▶️ Open the demo video on GitHub](https://github.com/AlihanSDev/discord-bot-ai/blob/main/video/Discordbot.mp4)
-
-*Video demonstration: generating images and text responses directly in Discord*
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![discord.py](https://img.shields.io/badge/discord.py-2.3%2B-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discordpy.readthedocs.io/)
+[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Inference-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/inference-api)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.108%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
 ---
 
-## ✨ Features
+## Demo
 
-- **🎨 Multiple Image Models** (via HuggingFace Inference API):
-  - `SDXL Emoji` — Emoji-style images (`fofr/sdxl-emoji` via fal-ai)
-  - `SDXL Turbo` — Fast image generation (`stabilityai/sdxl-turbo` via replicate)
-  - `HiDream Realism` — Ultra-realistic images (`Flux-Super-Realism-LoRA` via fal-ai)
+[![Discord bot demo](video/demo-preview.gif)](video/discord-bot-demo.mp4)
 
-- **💬 Text Generation** (via HuggingFace Router + OpenAI-compatible API):
-  - Uses `Mistral-7B-Instruct` model for intelligent responses
-
-- **🔒 Secure Configuration**:
-  - Environment-based token management (`.env`)
-  - No hardcoded secrets
-
-- **⚡ Modern Architecture**:
-  - Async/await throughout (non-blocking)
-  - Slash commands (`/generate`, `/ask`, `/help`)
-  - Legacy prefix commands still supported (`!SDXL_generate`, `!text`, etc.)
-  - Structured logging
-  - Proper error handling
+An animated preview of the bot inside a Discord server. The full recording with audio is available at [`video/discord-bot-demo.mp4`](video/discord-bot-demo.mp4).
 
 ---
 
-## 🧠 Commands
+## Features
 
-### Slash Commands (Recommended)
+- Image generation through three Hugging Face models: SDXL Emoji, SDXL Turbo and Flux Super-Realism.
+- Text generation with Mistral-7B-Instruct over the Hugging Face OpenAI-compatible router.
+- Slash commands plus a legacy `!` prefix command.
+- Credit system with per-command costs and admin grants.
+- Distributed rate limiting backed by Redis, with an in-memory fallback when Redis is unavailable.
+- PostgreSQL persistence for users, credits, usage logs and admin audit records.
+- Structured JSON logging, Sentry error tracking and Prometheus metrics.
+- A FastAPI application that defines health, readiness and metrics routes.
+- Multi-stage Dockerfile, development and production Compose files, a Makefile and a deploy script.
 
-| Command | Description | Parameters |
-|---------|-------------|------------|
-| `/generate` | Generate an AI image | `prompt` (str), `model` (sdxl/pony/hidream) |
-| `/ask` | Ask AI a question | `question` (str) |
-| `/help` | Show help message | — |
+---
 
-### Legacy Prefix Commands
+## Commands
+
+### Slash commands
+
+| Command | Description | Options |
+| --- | --- | --- |
+| `/generate` | Generate an image | `prompt`, `model` (`sdxl`, `pony`, `hidream`) |
+| `/ask` | Ask the model a question | `question` |
+| `/balance` | Show your credit balance | none |
+| `/admin` | Admin actions: `addcredits`, `ban`, `unban` | `action`, `user_id`, `amount` |
+
+`/admin` requires the caller to be listed in `ADMIN_DISCORD_IDS`.
+
+### Prefix commands
 
 | Command | Description |
-|---------|-------------|
-| `!SDXL_generate <prompt>` | Generate emoji-style image |
-| `!pony_generate <prompt>` | Generate SDXL turbo image |
-| `!HiDream_generate <prompt>` | Generate hyper-realistic image |
-| `!text <prompt>` | Generate text response |
+| --- | --- |
+| `!balance` | Show your credit balance |
 
 ---
 
-## 🛠️ Installation
+## Models
+
+| Key | Provider | Model | Cost (credits) |
+| --- | --- | --- | --- |
+| `sdxl` | fal-ai | `fofr/sdxl-emoji` | 3 |
+| `pony` | replicate | `stabilityai/sdxl-turbo` | 2 |
+| `hidream` | fal-ai | `strangerzonehf/Flux-Super-Realism-LoRA` | 5 |
+
+Text generation uses `mistralai/Mistral-7B-Instruct-v0.2` through `https://router.huggingface.co/v1` and costs 1 credit.
+
+---
+
+## Tech stack
+
+- Python 3.10 or newer
+- discord.py 2.3+
+- FastAPI and uvicorn
+- SQLAlchemy 2 (async) with asyncpg and PostgreSQL
+- redis-py (asyncio)
+- Hugging Face Inference API and the OpenAI Python SDK
+- Prometheus client, Sentry SDK and structlog
+- Docker, Docker Compose and Nginx
+
+---
+
+## Getting started
 
 ### Prerequisites
 
-- Python 3.10 or higher
-- Discord Bot Token ([Create here](https://discord.com/developers/applications))
-- HuggingFace Token with Inference API access ([Get here](https://huggingface.co/settings/tokens))
+- Python 3.10 or newer
+- PostgreSQL 16 and Redis 7 (or run the Docker stack)
+- A Discord bot token from the [Developer Portal](https://discord.com/developers/applications)
+- A [Hugging Face token](https://huggingface.co/settings/tokens) with Inference API access
 
-### Setup Steps
+### Run locally
 
-1. **Clone the repository:**
+1. Clone the repository:
 
 ```bash
 git clone https://github.com/AlihanSDev/discord-bot-ai.git
 cd discord-bot-ai
 ```
 
-2. **Create virtual environment (recommended):**
+2. Create a virtual environment and install the dependencies:
 
 ```bash
 python -m venv .venv
-# Windows
-.\.venv\Scripts\Activate.ps1
-# Linux/macOS
+# Linux / macOS
 source .venv/bin/activate
-```
+# Windows
+.venv\Scripts\activate
 
-3. **Install dependencies:**
-
-```bash
 pip install -r requirements.txt
 ```
 
-4. **Configure environment variables:**
+3. Create the environment file:
 
 ```bash
-# Copy example and edit
 cp .env.example .env
 ```
 
-Edit `.env` with your tokens:
+Set at least the following values in `.env`:
 
 ```env
-DISCORD_TOKEN=your_discord_bot_token_here
-HF_TOKEN=your_huggingface_token_here
+DISCORD_TOKEN=your_discord_bot_token
+HF_TOKEN=your_huggingface_token
+DATABASE_URL=postgresql+asyncpg://bot_user:password@localhost:5432/discord_bot
+REDIS_URL=redis://localhost:6379/0
 ```
 
-5. **Invite bot to your Discord server:**
+4. Configure the Discord application:
 
-In Discord Developer Portal:
-- Enable **Message Content Intent** (required for prefix commands)
-- Enable **Server Members Intent** (optional)
-- Generate OAuth2 URL with:
-  - Scopes: `bot`
-  - Bot Permissions: `Send Messages`, `Embed Links`, `Attach Files`, `Read Message History`
+- Enable **Message Content Intent** (required for prefix commands).
+- Invite the bot with the `bot` scope and the permissions `Send Messages`, `Embed Links`, `Attach Files` and `Read Message History`.
 
-6. **Run the bot:**
+5. Start the bot:
 
 ```bash
 python main.py
 ```
 
+### Run with Docker
+
+```bash
+cp .env.example .env.docker
+# edit .env.docker with your tokens and passwords
+
+docker compose up -d
+docker compose logs -f bot
+```
+
+The same workflow is available through the Makefile:
+
+```bash
+make up        # start all services
+make logs      # follow bot logs
+make ps        # container status
+make health    # query the health endpoint
+make down      # stop all services
+```
+
 ---
 
-## 📁 Project Structure
+## Configuration
+
+Settings are read from environment variables (see `Settings` in `main.py`).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DISCORD_TOKEN` | required | Discord bot token |
+| `HF_TOKEN` | required | Hugging Face API token |
+| `DATABASE_URL` | local PostgreSQL | SQLAlchemy async connection URL |
+| `REDIS_URL` | local Redis | Redis connection URL |
+| `LOG_LEVEL` | `INFO` | Log level (`DEBUG` for verbose output) |
+| `ENVIRONMENT` | `production` | When `production`, Sentry is initialised |
+| `APP_PORT` | `8080` | Port used by the FastAPI application |
+| `RATE_LIMIT_GENERATE` | `3` | Image requests per user per minute |
+| `RATE_LIMIT_ASK` | `5` | Question requests per user per minute |
+| `DEFAULT_CREDITS` | `5` | Credits granted to new users |
+| `COST_TEXT` | `1` | Credits per text request |
+| `COST_IMAGE_SDXL` | `3` | Credits per SDXL image |
+| `COST_IMAGE_PONY` | `2` | Credits per Pony image |
+| `COST_IMAGE_HIDREAM` | `5` | Credits per HiDream image |
+| `ADMIN_DISCORD_IDS` | empty | Comma-separated Discord IDs with admin access |
+| `SENTRY_DSN` | empty | Sentry DSN |
+| `STRIPE_SECRET_KEY` | empty | Optional Stripe integration |
+| `STRIPE_WEBHOOK_SECRET` | empty | Optional Stripe webhook secret |
+
+Docker Compose additionally reads `POSTGRES_PASSWORD` and `REDIS_PASSWORD`.
+
+---
+
+## HTTP routes
+
+The FastAPI application (`main.py`) defines the following routes on `APP_PORT`:
+
+| Route | Description |
+| --- | --- |
+| `GET /health` | Health status, including database, Redis and Discord checks (`200` healthy, `503` degraded) |
+| `GET /ready` | Readiness probe |
+| `GET /metrics` | Prometheus metrics |
+
+---
+
+## Project structure
 
 ```
 discord-bot-ai/
-├── main.py              # Bot entry point, commands, handlers
-├── requirements.txt      # Python dependencies
-├── .env                 # Environment variables (not committed)
-├── .env.example         # Example env file
-├── .gitignore           # Git ignore rules
-├── README.md            # Documentation
-└── .git/               # Git repository
+├── main.py                  # Bot, commands, models, database, metrics
+├── requirements.txt         # Python dependencies
+├── Dockerfile               # Multi-stage image (builder, production, development)
+├── docker-compose.yml       # bot + PostgreSQL + Redis
+├── docker-compose.prod.yml  # monitoring and Nginx overrides
+├── init.sql                 # Initial PostgreSQL schema
+├── postgresql.conf          # PostgreSQL configuration
+├── nginx/nginx.conf         # Reverse proxy and TLS
+├── deploy/                  # systemd, supervisor and logrotate units
+├── Makefile                 # Common Docker and development tasks
+├── deploy.sh                # Production helper (setup, restart, backup, status)
+├── test.py                  # Environment, database and Redis checks
+└── video/                   # Demo video and preview
 ```
 
 ---
 
-## 🔧 Configuration
+## Development
 
-### Environment Variables
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `DISCORD_TOKEN` | Discord bot token from Developer Portal | Yes |
-| `HF_TOKEN` | HuggingFace API token with inference access | Yes |
-
-### Available Image Models
-
-| Key | Provider | Model ID | Use Case |
-|-----|----------|----------|----------|
-| `sdxl` | fal-ai | `fofr/sdxl-emoji` | Emoji-style art |
-| `pony` | replicate | `stabilityai/sdxl-turbo` | Fast generation |
-| `hidream` | fal-ai | `strangerzonehf/Flux-Super-Realism-LoRA` | Realistic photos |
-
----
-
-## 🚨 Error Handling
-
-The bot includes comprehensive error handling:
-
-- **API Errors**: Logged to console with stack trace; user sees friendly error message
-- **Invalid Models**: Clear error indicating available options
-- **Missing Arguments**: Bot prompts for required parameters
-- **Rate Limits**: HuggingFace provider rate limits apply (free tier has quotas)
-
----
-
-## 📝 Logging
-
-All operations are logged with Python's `logging` module:
-
-```
-2026-05-12 23:30:15 - INFO - ✅ Bot logged in as AIBot#1234 (ID: 123456789)
-2026-05-12 23:30:20 - INFO - Synced 3 slash commands
+```bash
+make test        # pytest inside the bot container
+make lint        # black --check and ruff
+make format      # black and ruff --fix
+python test.py   # environment, database and Redis checks
 ```
 
-Adjust log level in `main.py` (line 23) from `INFO` to `DEBUG` for verbose output.
-
----
-
-## ⚠️ Known Limitations
-
-1. **Rate Limits**: Free HuggingFace tokens have rate limits (~10k inferences/month). Monitor usage at https://huggingface.co/settings/billing
-2. **Image Generation Time**: 3-10 seconds depending on model and load
-3. **Memory Usage**: Large models may cause OOM on free tier
-4. **No Database**: All requests are stateless; no history or caching
-5. **No Cooldowns**: Currently no per-user rate limiting (may be added)
-
----
-
-## 🛠️ Development
-
-### Adding New Models
-
-Edit `IMAGE_MODELS` dict in `main.py`:
+To add an image model, extend the `IMAGE_MODELS` dictionary in `main.py`:
 
 ```python
 IMAGE_MODELS = {
     "new_model": {
-        "provider": "fal-ai",  # or "replicate", "together-ai", etc.
+        "provider": "fal-ai",  # or "replicate", "together-ai", ...
         "model": "organization/model-id",
-        "description": "Human readable name"
+        "description": "Human-readable name",
     }
 }
 ```
 
-The model automatically appears in `/generate` command choices.
-
-### Running Locally with Debug
-
-```bash
-# Set debug log level
-$env:LOG_LEVEL="DEBUG"; python main.py
-```
+The model will appear in the `/generate` choices automatically.
 
 ---
 
-## 📄 License
+## Notes and limitations
 
-MIT License — feel free to modify and deploy.
-
----
-
-## 🙏 Credits
-
-- [discord.py](https://github.com/Rapptz/discord.py) — Discord API wrapper
-- [huggingface_hub](https://github.com/huggingface/huggingface_hub) — Inference client
-- [OpenAI Python SDK](https://github.com/openai/openai-python) — Used for HF router compatibility
+- Free Hugging Face tokens have inference quotas and rate limits. Monitor usage in your Hugging Face account.
+- Image generation typically takes a few seconds and depends on provider load.
+- The credit and rate-limit features require PostgreSQL and Redis. Without Redis, rate limiting falls back to allowing requests.
+- No license file is included in this repository yet.
 
 ---
 
-## 🔗 Resources
+## Credits
 
-- [Discord.py Documentation](https://discordpy.readthedocs.io/)
-- [HuggingFace Inference API](https://huggingface.co/inference-api)
-- [HuggingFace Router Docs](https://huggingface.co/docs/huggingface_hub/guides/inference#openai-compatible-endpoint)
-- [Discord Bot Developer Portal](https://discord.com/developers/applications)
+- [discord.py](https://github.com/Rapptz/discord.py) - Discord API wrapper
+- [huggingface_hub](https://github.com/huggingface/huggingface_hub) - Inference client
+- [OpenAI Python SDK](https://github.com/openai/openai-python) - Hugging Face router compatibility
+- [SQLAlchemy](https://www.sqlalchemy.org/) and [FastAPI](https://fastapi.tiangolo.com/) - persistence and HTTP layer
